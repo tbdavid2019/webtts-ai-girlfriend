@@ -68,11 +68,44 @@
 
     <!-- 輸入區塊，移到底部 -->
     <div id="input-container">
-        <form action="/send_message" method="POST" style="width: 100%;">
+        <form id="chat-form" action="/send_message" method="POST" style="width: 100%;">
             <input type="text" id="human_input" name="human_input" placeholder="Enter your message" required>
             <input type="submit" value="Send">
         </form>
     </div>
 
+    <script>
+        (function () {
+            const form = document.getElementById('chat-form');
+            if (!form) return;
+            let imeComposing = false;
+            let imeLastEndAt = 0;
+            form.addEventListener('compositionstart', function () { imeComposing = true; });
+            form.addEventListener('compositionend', function () {
+                imeComposing = false;
+                imeLastEndAt = Date.now();
+            });
+            form.addEventListener('focusout', function () { imeComposing = false; });
+            form.addEventListener('keydown', function (e) {
+                if (
+                    e.key === 'Enter' &&
+                    (e.isComposing ||
+                        e.keyCode === 229 ||
+                        imeComposing ||
+                        (imeLastEndAt && Date.now() - imeLastEndAt < 120))
+                ) {
+                    const target = e.target;
+                    if (!target || target.tagName !== 'TEXTAREA') {
+                        e.preventDefault();
+                    }
+                }
+            }, true);
+            form.addEventListener('submit', function (e) {
+                if (imeComposing || (imeLastEndAt && Date.now() - imeLastEndAt < 120)) {
+                    e.preventDefault();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
